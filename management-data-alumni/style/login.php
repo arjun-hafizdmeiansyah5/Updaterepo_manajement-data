@@ -3,27 +3,35 @@ session_start();
 include 'koneksi.php';
 $message = "";
 
-
 if(isset($_POST['login'])){
     $username = mysqli_real_escape_string($koneksi, $_POST['username']);
-    $password = $_POST['password'];
+    $password = $_POST['password']; // Password plain text dari input user
 
-    $query = mysqli_query($koneksi, "SELECT * FROM users WHERE username='$username' AND password='$password'");
+    // 1. Cari user berdasarkan username saja
+    $query = mysqli_query($koneksi, "SELECT * FROM users WHERE username='$username'");
     $user = mysqli_fetch_assoc($query);
 
+    // 2. Jika user ditemukan, baru verifikasi password-nya
     if($user){
-        $_SESSION['login'] = true;
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['role'] = $user['role'];
+        // Menggunakan password_verify untuk mengecek hash
+        if(password_verify($password, $user['password'])){
+            $_SESSION['login'] = true;
+            $_SESSION['username'] = $user['username'];
+            $_SESSION['role'] = $user['role'];
 
-        if($user['role'] == 'admin'){
-            header("Location: dashboard_admin.php");
+            if($user['role'] == 'admin'){
+                header("Location: dashboard_admin.php");
+            } else {
+                header("Location: dashboard_user.php");
+            }
+            exit;
         } else {
-            header("Location: dashboard_user.php");
+            // Jika password salah
+            $message = "Username atau password salah.";
         }
-        exit;
     } else {
-        $message = "username dan password salah.";
+        // Jika username tidak ditemukan
+        $message = "Username atau password salah.";
     }
 }
 ?>
